@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Personal site</title>
-<meta name="claude:search" content="A personal website with a home page, About Me, Projects and Contact. The home page is Bruegel's Landscape with the Fall of Icarus, which comes to life in short loops wherever the pointer hovers. A hidden frog button releases a hopping frog that multiplies when clicked and eats holes in the page; the button then clears them and mends it.">
+<meta name="claude:search" content="A personal website with a home page, About Me, Projects and Contact. The home page is Bruegel's Landscape with the Fall of Icarus, which comes to life in short loops wherever the pointer hovers. A hidden frog button releases a hopping frog that multiplies when clicked, eats holes in the page and takes on the colours it has eaten; the button then clears them and mends it.">
 
 <!-- ============ EDIT THESE TWO LINES ============ -->
 <script>
@@ -164,13 +164,19 @@ nav .me{margin-right:auto;font:500 28px/1 "Grenze Gotisch",serif}
 #secret svg{display:block;width:100%;height:100%;overflow:visible}
 #bites{position:absolute;left:0;top:0;z-index:10;width:100%;pointer-events:none}
 #secret.on{opacity:1;color:var(--cream);filter:drop-shadow(0 0 2px #06150f) drop-shadow(0 1px 5px #06150f)}
+#mute{position:fixed;z-index:20;right:calc(max(10px,env(safe-area-inset-right)) + 56px);bottom:12px;width:48px;height:48px;padding:11px;border:0;background:none;color:var(--cream);cursor:pointer;filter:drop-shadow(0 0 2px #06150f) drop-shadow(0 1px 5px #06150f);transition:transform .2s;-webkit-tap-highlight-color:transparent}
+#mute:hover,#mute:focus-visible{transform:scale(1.12)}
+#mute:active{transform:scale(.9)}
+#mute svg{display:block;width:100%;height:100%;overflow:visible}
+#mute .off,#mute[aria-pressed=true] .waves{display:none}#mute[aria-pressed=true] .off{display:inline}
 #pond{position:fixed;inset:0;z-index:15;pointer-events:none;overflow:hidden}
 .frog{position:absolute;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;will-change:transform;pointer-events:auto;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
 .frog svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .frog .tongue{position:absolute;left:50%;top:50%;height:6px;margin-top:-3px;width:0;border-radius:3px;background:#ee6f86;box-shadow:0 0 0 1px #8f2a3f66;transform-origin:0 50%;pointer-events:none;visibility:hidden}
 .frog .tongue::after{content:"";position:absolute;right:-6px;top:-3px;width:13px;height:12px;border-radius:50%;background:#f58a9c}
-.frog .tongue.full::after{right:-7px;top:-4px;width:14px;height:14px;border-radius:46% 54% 38% 62%;background:#efe3cd}
-.frog .shade{color:#06150f;opacity:.32}
+.frog .tongue.full::after{right:-7px;top:-4px;width:14px;height:14px;border-radius:46% 54% 38% 62%;background:var(--morsel,#efe3cd);box-shadow:0 0 0 1.5px #efe3cd}
+.frog{transition:color .5s}.frog .skin,.frog .glint,.frog .shade{transition:opacity .5s}
+.frog .shade{color:#06150f}
 .frog .leap,.frog.up .sit{display:none}.frog.up .leap{display:inline}
 @media(max-width:560px){.frog{width:54px;height:54px;margin:-27px 0 0 -27px}}
 </style>
@@ -184,10 +190,12 @@ nav .me{margin-right:auto;font:500 28px/1 "Grenze Gotisch",serif}
     <g id="sit"><use href="#hindSit"/><use href="#hindSit" transform="scale(-1 1)"/><use href="#foreSit"/><use href="#foreSit" transform="scale(-1 1)"/></g>
     <g id="leap"><use href="#hindLeap"/><use href="#hindLeap" transform="scale(-1 1)"/><use href="#foreLeap"/><use href="#foreLeap" transform="scale(-1 1)"/></g>
     <g id="torso" fill="currentColor"><path d="M0-39C10-39 20-31 21-20 22-12 19-8 20 2 21 16 13 31 0 32-13 31-21 16-20 2-19-8-22-12-21-20-20-31-10-39 0-39Z"/><circle cx="14" cy="-28" r="8"/><circle cx="-14" cy="-28" r="8"/></g>
+    <path id="rim" fill="none" stroke-width="2.4" d="M0-39C10-39 20-31 21-20 22-12 19-8 20 2 21 16 13 31 0 32-13 31-21 16-20 2-19-8-22-12-21-20-20-31-10-39 0-39Z"/>
   </defs>
 </svg>
 <canvas id="bites" aria-hidden="true"></canvas>
 <div id="pond" aria-hidden="true"></div>
+<button id="mute" type="button" aria-label="Mute munching" title="Mute munching" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M3 9.5h4L12 5v14l-5-4.5H3Z"/><path class="waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <button id="secret" type="button" aria-label="Release a frog"><svg viewBox="-50 -50 100 100" aria-hidden="true"><use href="#sit"/><use href="#torso"/></svg></button>
 
 <script>
@@ -460,7 +468,7 @@ function startPainting(maskSrc) {
   addEventListener('pointermove', e => {
     if (home.hidden) return;
     if (drag && e.pointerId === drag.id) { const now = performance.now(), dx = e.clientX - drag.x; drag.x = e.clientX; if (maxX > 40) { panX -= dx / k; place(); vel = .7 * vel + .3 * dx / Math.max(1, now - drag.t); } drag.t = now; play(...at(e)); return; }
-    if (e.pointerType === 'mouse' && !reduced.matches) home.contains(e.target) || e.target.closest?.('nav,.frog,#secret') ? play(...at(e)) : release();
+    if (e.pointerType === 'mouse' && !reduced.matches) home.contains(e.target) || e.target.closest?.('nav,.frog,#secret,#mute') ? play(...at(e)) : release();
   });
   home.addEventListener('pointerdown', e => { if (e.button) return; drag = { id: e.pointerId, x: e.clientX, t: performance.now() }; vel = 0; play(...at(e)); });
   const up = e => { if (!drag || e.pointerId !== drag.id) return; if (performance.now() - drag.t > 80) vel = 0; drag = null; wake(); if (e.pointerType !== 'mouse' || reduced.matches) release(LOOP * 2); };
@@ -480,6 +488,8 @@ const MUNCHES = ["SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//
   const TONGUE = 200, REACH = [45, 190];          /* tongue time in ms, and how far it reaches in px */
   const BITE = [9.5, 15];                         /* bite radius in px, smallest and largest */
   const VOLUME = .5;                              /* munching: 0 is silent, 1 is loud */
+  const TINT = .5;                                /* share of its own random tint a fed frog keeps */
+  const GLASS = .3, FULL = .96, APPETITE = 5;     /* body opacity unfed and well fed, and roughly how many bites it takes to fill in */
   const FRIGHT = 200;                             /* a click this close (px) makes a frog jump away */
   const pond = document.getElementById('pond'), button = document.getElementById('secret'), frogs = [];
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -496,22 +506,87 @@ const MUNCHES = ["SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//
     blob(0, '#0a120f', 'source-over');
   }
   function sizeHoles() {
+    scene = null;
     const w = document.documentElement.clientWidth, h = Math.max(main.offsetHeight, innerHeight), d = Math.min(2, devicePixelRatio || 1);
     holes.style.height = h + 'px'; holes.width = w * d; holes.height = h * d; hg.setTransform(d, 0, 0, d, 0, 0); here().bites.forEach(drawBite);
   }
-  function eat(x, y) {
+  function eat(f, x, y) {
     x += scrollX; y += scrollY;
     const r = rnd(...BITE), b = [[x, y, r * .8]], page = here(), a0 = rnd(0, 6);
     for (let i = 0; i < 6; i++) { const a = a0 + i * 1.047 + rnd(-.2, .2), q = r * rnd(.55, .72); b.push([x + Math.cos(a) * q, y + Math.sin(a) * q, r * rnd(.32, .46)]); }
-    page.bites.push(b); drawBite(b); munch(x - scrollX);
+    feed(f, taste(b, page.bites)); page.bites.push(b); drawBite(b); munch(x - scrollX);
     for (let i = -r; i <= r; i += CELL / 2) for (let j = -r; j <= r; j += CELL / 2) if (i * i + j * j < r * r * .85) page.cells.add(cell(x + i, y + j));
   }
+  /* ----- tasting: repaint the little patch of page under a bite and add up its pixels ----- */
+  const PATCH = 44, pc = document.createElement('canvas'), art = document.getElementById('art'); pc.width = pc.height = PATCH;
+  const pg = pc.getContext('2d', { willReadFrequently: true });
+  let scene = null;                               /* the words and pictures on the current page, measured once per layout */
+  function measure() {
+    const view = document.querySelector('[data-view]:not([hidden])'), words = [], pics = [], range = document.createRange();
+    for (const root of [view, document.querySelector('nav')]) {
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n; n = walk.nextNode();) { if (!n.data.trim() || /^(STYLE|SCRIPT)$/.test(n.parentElement.tagName)) continue;
+        const c = getComputedStyle(n.parentElement), glow = [...c.textShadow.matchAll(/(rgba?\([^)]+\)) (\S+)px (\S+)px (\S+)px/g)].reverse(), font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; pg.font = font; const up = pg.measureText('x').fontBoundingBoxAscent;
+        for (const m of n.data.matchAll(/\S+/g)) { range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length); const q = range.getClientRects()[0]; if (q) words.push({ t: m[0], x: q.left + scrollX, y: q.top + scrollY, w: q.width, h: q.height, up, font, color: c.color, glow }); } }
+    }
+    for (const e of view.querySelectorAll('.crop')) {
+      const q = e.getBoundingClientRect(), c = getComputedStyle(e), pct = v => v.split(' ').map(p => p === 'auto' ? null : parseFloat(p.replace('calc(', '')) / 100), [sw, sh] = pct(c.backgroundSize), [px, py] = pct(c.backgroundPosition);
+      const w = sw ? q.width * sw : q.height * sh * 2000 / 1278, h = w * 1278 / 2000, x = q.left + scrollX, y = q.top + scrollY;
+      pics.push({ x, y, w: q.width, h: q.height, ix: x + (q.width - w) * px, iy: y + (q.height - h) * py, iw: w, ih: h, veil: view.dataset.view === 'about' });
+    }
+    return { home: view.dataset.view === 'home', view, bg: [view, document.body].map(e => getComputedStyle(e).backgroundColor).find(c => !/, 0\)$|transparent/.test(c)), words, pics };
+  }
+  function circles(b) { pg.beginPath(); for (const [x, y, r] of b) { pg.moveTo(x + r, y); pg.arc(x, y, r, 0, Math.PI * 2); } pg.fill(); }
+  function taste(b, before) {
+    const s = scene ||= measure(), X = Math.floor(b[0][0] - PATCH / 2), Y = Math.floor(b[0][1] - PATCH / 2);
+    const picture = p => {                        /* only the piece of painting inside this patch */
+      const l = Math.max(X, p.x), t = Math.max(Y, p.y), w = Math.min(X + PATCH, p.x + p.w) - l, h = Math.min(Y + PATCH, p.y + p.h) - t; if (w <= 0 || h <= 0) return;
+      const k = 2000 / p.iw; pg.drawImage(art, (l - p.ix) * k, (t - p.iy) * k, w * k, h * k, l, t, w, h); };
+    const veil = (y, h, stops) => { const g = pg.createLinearGradient(0, y, 0, y + h); stops.forEach(q => g.addColorStop(...q)); pg.fillStyle = g; };
+    pg.setTransform(1, 0, 0, 1, 0, 0); pg.globalCompositeOperation = 'source-over'; pg.fillStyle = s.bg; pg.fillRect(0, 0, PATCH, PATCH); pg.setTransform(1, 0, 0, 1, -X, -Y);
+    if (s.home) { const q = art.getBoundingClientRect(), v = s.view.getBoundingClientRect(), y = v.top + scrollY;
+      picture({ x: v.left, y, w: v.width, h: v.height, ix: q.left + scrollX, iy: q.top + scrollY, iw: q.width });
+      veil(y, v.height, [[0, '#0d2a21a0'], [.16, '#0d2a2152'], [.34, '#0d2a2100']]); pg.fillRect(X, Y, PATCH, PATCH); }
+    for (const p of s.pics) { picture(p); if (p.veil) { veil(p.y, 150, [[0, '#0d2a21d0'], [1, '#0d2a2100']]); pg.fillRect(p.x, p.y, p.w, 150); } }
+    const near = (w, m) => w.x < X + PATCH + m && w.x + w.w > X - m && w.y < Y + PATCH + m && w.y + w.h > Y - m, write = w => { pg.font = w.font; pg.fillStyle = w.color; pg.fillText(w.t, w.x, w.y + w.up, w.w); };
+    for (const w of s.words) for (const [, color, dx, dy, blur] of w.glow) if (near(w, +blur)) { pg.shadowColor = color; pg.shadowOffsetX = +dx; pg.shadowOffsetY = +dy; pg.shadowBlur = +blur; write(w); }
+    pg.shadowColor = 'transparent'; pg.shadowBlur = 0;
+    for (const w of s.words) if (near(w, 0)) write(w);
+    /* keep the bite's own shape, minus anything that was already eaten */
+    pg.fillStyle = '#000'; pg.globalCompositeOperation = 'destination-in'; circles(b);
+    pg.globalCompositeOperation = 'destination-out'; for (const o of before) if (Math.abs(o[0][0] - b[0][0]) < PATCH && Math.abs(o[0][1] - b[0][1]) < PATCH) circles(o);
+    const d = pg.getImageData(0, 0, PATCH, PATCH).data, sum = [0, 0, 0, 0];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 127) { sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; sum[3]++; }
+    return sum;
+  }
+  /* a frog is the average of every pixel it has eaten, plus a little of its own tint */
+  function feed(f, sum) {
+    if (!sum[3]) return;
+    sum.forEach((v, i) => f.eaten[i] += v); f.bites++;
+    f.el.style.setProperty('--morsel', `rgb(${sum.slice(0, 3).map(v => Math.round(v / sum[3]))})`); dress(f);
+  }
+  function dress(f) {
+    const n = f.eaten[3], fill = GLASS + (FULL - GLASS) * (1 - Math.exp(-f.bites / APPETITE));
+    f.el.style.color = `rgb(${f.tint.map((v, i) => Math.round(n ? f.eaten[i] / n * (1 - TINT) + v * TINT : v))})`;
+    f.skin.style.opacity = fill; f.glint.style.opacity = .7 * (1 - fill); f.svgs[0].style.opacity = .12 + .2 * fill;
+  }
+  function randomTint() { const h = rnd(0, 12), s = rnd(.7, .95), l = rnd(.55, .66), a = s * Math.min(l, 1 - l); return [0, 8, 4].map(n => { const k = (n + h) % 12; return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }); }
+
   /* ----- munching: five short recordings, never quite the same twice ----- */
   let ac = null, out, clips = [], chewing = 0, lastMunch = 0;
+  const mute = document.getElementById('mute');
+  let muted = false;                              /* remembered between visits when the browser allows it */
+  try { muted = localStorage.getItem('frogs-muted') === '1'; } catch (e) {}
+  mute.setAttribute('aria-pressed', muted);
+  mute.addEventListener('click', () => {
+    muted = !muted; mute.setAttribute('aria-pressed', muted); wakeSound();
+    if (ac) out.gain.setTargetAtTime(muted ? 0 : VOLUME, ac.currentTime, .015);
+    try { localStorage.setItem('frogs-muted', muted ? '1' : '0'); } catch (e) {}
+  });
   function wakeSound() {                          /* browsers only allow sound after a click, so this runs on button and frog clicks */
     try {
       if (!ac) {
-        ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = VOLUME;
+        ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = muted ? 0 : VOLUME;
         const soft = ac.createDynamicsCompressor(); out.connect(soft); soft.connect(ac.destination);
         for (const b64 of MUNCHES) ac.decodeAudioData(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer, b => clips.push(b), () => {});
       }
@@ -519,7 +594,7 @@ const MUNCHES = ["SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//
     } catch (e) { ac = null; }                     /* no audio here: the frogs eat quietly */
   }
   function munch(x) {
-    if (!ac || ac.state !== 'running' || !clips.length) return;
+    if (muted || !ac || ac.state !== 'running' || !clips.length) return;
     const now = performance.now(); if (chewing >= 6 || now - lastMunch < 50) return;   /* a crowd stays a crunch, not a roar */
     lastMunch = now; chewing++;
     const src = ac.createBufferSource(), vol = ac.createGain(); src.buffer = clips[Math.random() * clips.length | 0]; src.playbackRate.value = rnd(.9, 1.35); vol.gain.value = rnd(.6, 1) / Math.sqrt(chewing);
@@ -534,24 +609,24 @@ const MUNCHES = ["SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//
       if (x > 0 && y > 0 && x < document.documentElement.clientWidth && y < innerHeight && !page.cells.has(cell(x + scrollX, y + scrollY))) return { x, y, a, d }; }
     return null;
   }
-  new ResizeObserver(sizeHoles).observe(main); addEventListener('resize', sizeHoles); addEventListener('pagechange', sizeHoles); sizeHoles();
+  new ResizeObserver(sizeHoles).observe(main); addEventListener('resize', sizeHoles); addEventListener('pagechange', sizeHoles); sizeHoles(); document.fonts?.ready.then(() => scene = null);
 
   /* resting frogs keep `inset` from the edges, so a split always has room both ways */
   const box = inset => { const w = innerWidth, h = innerHeight, i = Math.min(inset, w / 4, h / 4); return [i, i + 40, w - i, h - i]; };
 
-  function spawn(x, y, color, ang) {
-    const el = document.createElement('div'); el.className = 'frog'; el.style.color = color;
+  function spawn(x, y, ang) {
+    const el = document.createElement('div'); el.className = 'frog';
     const legs = '<use class="sit" href="#sit"/><use class="leap" href="#leap"/>';
-    el.innerHTML = `<svg class="shade" viewBox="-50 -50 100 100">${legs}<use href="#torso"/></svg><div class="tongue"></div><svg viewBox="-50 -50 100 100">${legs}<use href="#torso"/>
+    el.innerHTML = `<svg class="shade" viewBox="-50 -50 100 100">${legs}<use href="#torso"/></svg><div class="tongue"></div><svg viewBox="-50 -50 100 100"><g class="skin">${legs}<use href="#torso"/></g><use class="rim" href="#rim" stroke="currentColor"/><use class="rim glint" href="#rim" stroke="#fff"/>
       <g fill="#000" opacity=".2"><circle cx="8" cy="-6" r="4"/><circle cx="-9" cy="3" r="5"/><circle cx="7" cy="14" r="4.5"/><circle cx="-6" cy="20" r="3"/></g><path d="M0-30V24" stroke="#fff" stroke-opacity=".28" stroke-width="3.5" stroke-linecap="round"/>
       <g fill="#fbf3d9"><circle cx="15" cy="-29" r="5.4"/><circle cx="-15" cy="-29" r="5.4"/></g><g fill="#10140f"><ellipse cx="16" cy="-30" rx="2.3" ry="3.4"/><ellipse cx="-16" cy="-30" rx="2.3" ry="3.4"/></g></svg>`;
-    const f = { el, svgs: el.querySelectorAll('svg'), tongue: el.querySelector('.tongue'), x, y, ang, face: ang, hop: null, lick: null, next: performance.now(), lock: 0, steps: 0 };
+    const f = { el, svgs: el.querySelectorAll('svg'), tongue: el.querySelector('.tongue'), x, y, ang, face: ang, hop: null, lick: null, next: performance.now(), lock: 0, steps: 0, skin: el.querySelector('.skin'), glint: el.querySelector('.glint'), tint: randomTint(), eaten: [0, 0, 0, 0], bites: 0 };
+    dress(f);
     el.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (!e.button) split(f, e); });
     pond.append(el); frogs.push(f); paint(f, 0);
     if (!raf) raf = requestAnimationFrame(tick);
     return f;
   }
-  const vivid = () => `hsl(${rnd(0, 360) | 0} ${rnd(55, 85) | 0}% ${rnd(42, 62) | 0}%)`;
 
   function split(f, e) {
     wakeSound();
@@ -562,7 +637,7 @@ const MUNCHES = ["SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//
     for (let i = 0; i < 10; i++) { const a = rnd(0, Math.PI * 2), c = Math.cos(a), s = Math.sin(a);
       const room = Math.min(c ? Math.min(Math.abs((c > 0 ? r - f.x : f.x - l) / c), Math.abs((c > 0 ? f.x - l : r - f.x) / c)) : 1e4, s ? Math.min(Math.abs((s > 0 ? b - f.y : f.y - t) / s), Math.abs((s > 0 ? f.y - t : b - f.y) / s)) : 1e4);
       const v = Math.min(room, 260) + rnd(0, 40); if (v > score) { score = v; best = a; f.room = room; } }
-    const twin = spawn(f.x, f.y, vivid(), best + Math.PI); twin.room = f.room; f.ang = best;
+    const twin = spawn(f.x, f.y, best + Math.PI); twin.room = f.room; f.ang = best;
     for (const q of [f, twin]) { q.hop = null; q.next = now; q.lock = now + APART; q.steps = 2; q.line = q.ang; }
     scare(e.clientX, e.clientY, [f, twin]);
   }
@@ -588,7 +663,7 @@ const MUNCHES = ["SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//
   function stopLick(f) { if (f.lick) { f.lick = null; f.tongue.style.visibility = 'hidden'; f.tongue.classList.remove('full'); } }
   function lick(f, now) {
     const q = f.lick, u = (now - q.s) / TONGUE;
-    if (u >= .45 && !q.done) { q.done = true; eat(q.x, q.y); f.tongue.classList.add('full'); }
+    if (u >= .45 && !q.done) { q.done = true; eat(f, q.x, q.y); f.tongue.classList.add('full'); }
     if (u >= 1) return stopLick(f);
     f.tongue.style.width = q.d * (u < .45 ? Math.sin(u / .45 * Math.PI / 2) : 1 - ((u - .45) / .55) ** 2) + 'px';
     f.tongue.style.transform = `rotate(${q.a}rad)`;
@@ -601,7 +676,7 @@ const MUNCHES = ["SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//
       leap(f, now, Math.hypot(f.x - x, f.y - y) < 1 ? rnd(0, Math.PI * 2) : Math.atan2(f.y - y, f.x - x));
     }
   }
-  addEventListener('pointerdown', e => { if (!e.button && !button.contains(e.target)) scare(e.clientX, e.clientY); });
+  addEventListener('pointerdown', e => { if (!e.button && !button.contains(e.target) && !mute.contains(e.target)) scare(e.clientX, e.clientY); });
   function paint(f, h) {
     const turn = `rotate(${f.face + Math.PI / 2}rad)`;
     f.el.style.transform = `translate(${f.x}px,${f.y}px)`;
@@ -622,10 +697,10 @@ const MUNCHES = ["SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMQAAAAAAAAAAAAAA//
   }
 
   /* first press releases a frog; the next clears every frog and mends every page */
-  const label = () => { button.classList.toggle('on', frogs.length > 0); button.setAttribute('aria-label', frogs.length ? 'Clear the frogs and mend the page' : 'Release a frog'); };
+  const label = () => { button.classList.toggle('on', frogs.length > 0); mute.hidden = !frogs.length; button.setAttribute('aria-label', frogs.length ? 'Clear the frogs and mend the page' : 'Release a frog'); };
   button.addEventListener('click', () => {
     if (frogs.length) { frogs.length = 0; pond.replaceChildren(); eaten = {}; sizeHoles(); }
-    else { wakeSound(); const r = button.getBoundingClientRect(); spawn(r.left + r.width / 2, r.top + r.height / 2, 'hsl(104 48% 42%)', rnd(-2.7, -2)); }
+    else { wakeSound(); const r = button.getBoundingClientRect(); spawn(r.left + r.width / 2, r.top + r.height / 2, rnd(-2.7, -2)); }
     label();
   });
 }
